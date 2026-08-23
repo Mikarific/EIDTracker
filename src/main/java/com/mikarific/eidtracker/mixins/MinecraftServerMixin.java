@@ -31,7 +31,7 @@ public abstract class MinecraftServerMixin {
             for (UUID uuid : EIDCommand.subscribers) {
                 ServerPlayer player = this.playerList.getPlayer(uuid);
                 if (player != null) {
-                    int newCurrentEntityID = EntityAccessor.getCurrentId().get();
+                    int newCurrentEntityID = EntityAccessor.getCurrentId();
                     if (currentEntityID != newCurrentEntityID) {
                         currentEntityID = newCurrentEntityID;
                         ServerPlayNetworking.send(player, new EIDPayload(newCurrentEntityID));

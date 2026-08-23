@@ -111,7 +111,7 @@ public class EIDCommand {
     }
 
     private static int get(CommandSourceStack source) {
-        MutableComponent displayId = Component.literal(String.valueOf(EntityAccessor.getCurrentId().get())).withStyle(ChatFormatting.YELLOW);
+        MutableComponent displayId = Component.literal(String.valueOf(EntityAccessor.getCurrentId())).withStyle(ChatFormatting.YELLOW);
         MutableComponent translatable = Component.translatable("commands.eid.get", displayId);
         MutableComponent fallback = Component.literal("Current Entity ID: ").append(displayId);
         sendResponse(source, translatable, fallback, false);
@@ -120,7 +120,7 @@ public class EIDCommand {
     }
 
     private static int set(CommandSourceStack source, int value) {
-        EntityAccessor.getCurrentId().set(value);
+        EntityAccessor.setCurrentId(value);
 
         MutableComponent displayValue = Component.literal(String.valueOf(value)).withStyle(ChatFormatting.YELLOW);
         MutableComponent translatable = Component.translatable("commands.eid.set", displayValue);
@@ -131,10 +131,10 @@ public class EIDCommand {
     }
 
     private static int increment(CommandSourceStack source, int value) {
-        EntityAccessor.getCurrentId().set(EntityAccessor.getCurrentId().get() + value);
+        EntityAccessor.setCurrentId(EntityAccessor.getCurrentId() + value);
 
         MutableComponent displayValue = Component.literal(String.valueOf(value)).withStyle(ChatFormatting.YELLOW);
-        MutableComponent displayId = Component.literal(String.valueOf(EntityAccessor.getCurrentId().get())).withStyle(ChatFormatting.YELLOW);
+        MutableComponent displayId = Component.literal(String.valueOf(EntityAccessor.getCurrentId())).withStyle(ChatFormatting.YELLOW);
         MutableComponent translatable = Component.translatable("commands.eid.increment", displayValue, displayId);
         MutableComponent fallback = Component.literal("Incremented the Current Entity ID by ").append(displayValue).append(". Current Entity ID: ").append(displayId).append(".");
         sendResponse(source, translatable, fallback);
@@ -143,10 +143,10 @@ public class EIDCommand {
     }
 
     private static int decrement(CommandSourceStack source, int value) {
-        EntityAccessor.getCurrentId().set(EntityAccessor.getCurrentId().get() - value);
+        EntityAccessor.setCurrentId(value);
 
         MutableComponent displayValue = Component.literal(String.valueOf(value)).withStyle(ChatFormatting.YELLOW);
-        MutableComponent displayId = Component.literal(String.valueOf(EntityAccessor.getCurrentId().get())).withStyle(ChatFormatting.YELLOW);
+        MutableComponent displayId = Component.literal(String.valueOf(EntityAccessor.getCurrentId())).withStyle(ChatFormatting.YELLOW);
         MutableComponent translatable = Component.translatable("commands.eid.decrement", displayValue, displayId);
         MutableComponent fallback = Component.literal("Decremented the Current Entity ID by ").append(displayValue).append(". Current Entity ID: ").append(displayId).append(".");
         sendResponse(source, translatable, fallback);
@@ -169,7 +169,7 @@ public class EIDCommand {
         } else {
             subscribers.add(uuid);
             ServerPlayNetworking.send(player, new SubscribePayload(true));
-            ServerPlayNetworking.send(player, new EIDPayload(EntityAccessor.getCurrentId().get()));
+            ServerPlayNetworking.send(player, new EIDPayload(EntityAccessor.getCurrentId()));
         }
 
         boolean subscribed = subscribers.contains(uuid);

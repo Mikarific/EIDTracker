@@ -21,7 +21,7 @@ public abstract class MinecraftServerMixin {
         if (EIDTrackerClient.currentEntityID != null) {
             if (!this.isDedicatedServer()) {
                 EIDTrackerClient.entityIDSource = EntityIDSource.EIDTRACKER;
-                int newCurrentEntityID = EntityAccessor.getCurrentId().get();
+                int newCurrentEntityID = EntityAccessor.getCurrentId();
                 if (EIDTrackerClient.currentEntityID != newCurrentEntityID) EIDTrackerClient.setCurrentEntityID(newCurrentEntityID);
             }
         }

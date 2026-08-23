@@ -33,7 +33,7 @@ public class TrackerManager {
     }
 
     public static void updateTracker(int tickCount) {
-        int currentEntityId = EntityAccessor.getCurrentId().get();
+        int currentEntityId = EntityAccessor.getCurrentId();
         for (ServerPlayer player : trackerIds.keySet()) {
             Integer trackerId = trackerIds.get(player);
             Integer trackerTick = trackerTicks.get(player);
@@ -62,7 +62,7 @@ public class TrackerManager {
     }
 
     public static void sendRate(ServerPlayer player, int tickCount) {
-        int currentEntityId = EntityAccessor.getCurrentId().get();
+        int currentEntityId = EntityAccessor.getCurrentId();
         int trackerId = trackerIds.get(player) != null ? trackerIds.get(player) : currentEntityId;
         int trackerTick = trackerTicks.get(player) != null ? trackerTicks.get(player) : tickCount;
 
