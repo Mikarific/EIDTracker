@@ -2,7 +2,6 @@ package com.mikarific.eidtracker.client;
 
 import com.mikarific.eidtracker.EIDTracker;
 import com.mikarific.eidtracker.client.carpet.CarpetHandler;
-import com.mikarific.eidtracker.client.commands.EIDCommand;
 import com.mikarific.eidtracker.client.debug.DebugEntryCurrentEntityID;
 import com.mikarific.eidtracker.client.masa.MasaHelper;
 import com.mikarific.eidtracker.client.networking.NetworkingHandler;
@@ -28,8 +27,8 @@ public class EIDTrackerClient implements ClientModInitializer {
         CarpetHandler.register();
         NetworkingHandler.init();
 
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-            EIDCommand.register(dispatcher, environment);
-        });
+        // CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+        //     EIDCommand.register(dispatcher, environment);
+        // });
     }
 }
