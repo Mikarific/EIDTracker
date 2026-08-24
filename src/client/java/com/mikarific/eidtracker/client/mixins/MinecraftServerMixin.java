@@ -2,7 +2,7 @@ package com.mikarific.eidtracker.client.mixins;
 
 import com.mikarific.eidtracker.client.EIDTrackerClient;
 import com.mikarific.eidtracker.client.EntityIDSource;
-import com.mikarific.eidtracker.mixins.EntityAccessor;
+import com.mikarific.eidtracker.mixins.ServerLevelAccessor;
 import net.minecraft.server.MinecraftServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -21,7 +21,7 @@ public abstract class MinecraftServerMixin {
         if (EIDTrackerClient.currentEntityID != null) {
             if (!this.isDedicatedServer()) {
                 EIDTrackerClient.entityIDSource = EntityIDSource.EIDTRACKER;
-                int newCurrentEntityID = EntityAccessor.getCurrentId();
+                int newCurrentEntityID = ServerLevelAccessor.getEntityIdCounter().get();
                 if (EIDTrackerClient.currentEntityID != newCurrentEntityID) EIDTrackerClient.setCurrentEntityID(newCurrentEntityID);
             }
         }

@@ -1,6 +1,6 @@
 package com.mikarific.eidtracker.tracker;
 
-import com.mikarific.eidtracker.mixins.EntityAccessor;
+import com.mikarific.eidtracker.mixins.ServerLevelAccessor;
 import com.mikarific.eidtracker.networking.NetworkingHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -33,7 +33,7 @@ public class TrackerManager {
     }
 
     public static void updateTracker(int tickCount) {
-        int currentEntityId = EntityAccessor.getCurrentId();
+        int currentEntityId = ServerLevelAccessor.getEntityIdCounter().get();
         for (ServerPlayer player : trackerIds.keySet()) {
             Integer trackerId = trackerIds.get(player);
             Integer trackerTick = trackerTicks.get(player);
@@ -62,7 +62,7 @@ public class TrackerManager {
     }
 
     public static void sendRate(ServerPlayer player, int tickCount) {
-        int currentEntityId = EntityAccessor.getCurrentId();
+        int currentEntityId = ServerLevelAccessor.getEntityIdCounter().get();
         int trackerId = trackerIds.get(player) != null ? trackerIds.get(player) : currentEntityId;
         int trackerTick = trackerTicks.get(player) != null ? trackerTicks.get(player) : tickCount;
 
