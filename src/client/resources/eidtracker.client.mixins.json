@@ -6,7 +6,6 @@
   "client": [
     "ClientPacketListenerMixin",
     "DebugEntryLookingAtEntityMixin",
-    "EntityMixin",
     "MinecraftServerMixin",
     "minihud.InfoLineLookingAtEntityMixin",
     "minihud.InfoToggleMixin",

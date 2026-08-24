@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.mikarific.eidtracker.mixins.ServerLevelAccessor;
 
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -31,7 +32,7 @@ public abstract class MinecraftServerMixin {
             for (UUID uuid : EIDCommand.subscribers) {
                 ServerPlayer player = this.playerList.getPlayer(uuid);
                 if (player != null) {
-                    int newCurrentEntityID = EntityAccessor.getCurrentId().get();
+                    int newCurrentEntityID = ServerLevelAccessor.getEntityIdCounter().get();
                     if (currentEntityID != newCurrentEntityID) {
                         currentEntityID = newCurrentEntityID;
                         ServerPlayNetworking.send(player, new EIDPayload(newCurrentEntityID));

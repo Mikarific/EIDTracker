@@ -3,7 +3,6 @@ package com.mikarific.eidtracker.client.mixins;
 import com.mikarific.eidtracker.client.EIDTrackerClient;
 import com.mikarific.eidtracker.client.EntityIDSource;
 import com.mikarific.eidtracker.client.carpet.CarpetHandler;
-import com.mikarific.eidtracker.client.commands.EIDCommand;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
@@ -26,7 +25,6 @@ public class ClientPacketListenerMixin {
         EIDTrackerClient.entityIDSource = EntityIDSource.GUESS;
         EIDTrackerClient.setCurrentEntityID(packet.playerId());
         CarpetHandler.entityIdLoggerExists = false;
-        EIDCommand.singleplayerEntityIdFix = false;
     }
 
     @Inject(method = "handleAddEntity", at = @At("RETURN"))
