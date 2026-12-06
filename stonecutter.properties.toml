@@ -1,0 +1,86 @@
+# See https://stonecutter.kikugie.dev/wiki/v2/reference/gradle-api/structured-properties
+mod.id = "eidtracker"
+mod.name = "EIDTracker"
+mod.group = "com.mikarific.eidtracker"
+mod.version = "2.0.0"
+
+deps.fabric_loader = "0.20.1"
+loomx.loom_version = "1.20.0-alpha.36"
+
+["1.21.1"]
+# Mod version number for file name
+mod.version_range = "1.21-1.21.1"
+
+# Mod compatibility range in fabric.mod.json
+mod.mc_compat = ">=1.21 <=1.21.1"
+
+# List of releases to be marked compatible on Modrinth/Curseforge
+mod.mc_releases = ["1.21", "1.21.1"]
+
+# Per-version dependencies
+deps.fabric_api = "0.116.18+1.21.1"
+
+["1.21.8"]
+# Mod version number for file name
+mod.version_range = "1.21.2-1.21.8"
+
+# Mod compatibility range in fabric.mod.json
+mod.mc_compat = ">=1.21.2 <=1.21.8"
+
+# List of releases to be marked compatible on Modrinth/Curseforge
+mod.mc_releases = ["1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8"]
+
+# Per-version dependencies
+deps.fabric_api = "0.136.1+1.21.8"
+
+["1.21.10"]
+# Mod version number for file name
+mod.version_range = "1.21.9-1.21.10"
+
+# Mod compatibility range in fabric.mod.json
+mod.mc_compat = ">=1.21.9 <=1.21.10"
+
+# List of releases to be marked compatible on Modrinth/Curseforge
+mod.mc_releases = ["1.21.9", "1.21.10"]
+
+# Per-version dependencies
+deps.fabric_api = "0.138.4+1.21.10"
+
+["1.21.11"]
+# Mod version number for file name
+mod.version_range = "1.21.11"
+
+# Mod compatibility range in fabric.mod.json
+mod.mc_compat = "1.21.11"
+
+# List of releases to be marked compatible on Modrinth/Curseforge
+mod.mc_releases = ["1.21.11"]
+
+# Per-version dependencies
+deps.fabric_api = "0.141.6+1.21.11"
+
+["26.1.2"]
+# Mod version number for file name
+mod.version_range = "26.1-26.1.2"
+
+# Mod compatibility range in fabric.mod.json
+mod.mc_compat = ">=26.1 <=26.1.2"
+
+# List of releases to be marked compatible on Modrinth/Curseforge
+mod.mc_releases = ["26.1", "26.1.1", "26.1.2"]
+
+# Per-version dependencies
+deps.fabric_api = "0.155.3+26.1.2"
+
+["26.3"]
+# Mod version number for file name
+mod.version_range = "26.2-26.3"
+
+# Mod compatibility range in fabric.mod.json
+mod.mc_compat = ">=26.2"
+
+# List of releases to be marked compatible on Modrinth/Curseforge
+mod.mc_releases = ["26.2", "26.3"]
+
+# Per-version dependencies
+deps.fabric_api = "0.168.0+26.3"

@@ -5,15 +5,15 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
-import org.jspecify.annotations.NonNull;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.NotNull;
 
 public record SubscribePayload(boolean subscription) implements CustomPacketPayload {
-    public static final Identifier SUBSCRIBE_PAYLOAD_ID = Identifier.fromNamespaceAndPath(EIDTracker.MOD_ID, "subscribe");
-    public static final CustomPacketPayload.Type<SubscribePayload> TYPE = new CustomPacketPayload.Type<>(SUBSCRIBE_PAYLOAD_ID);
+    public static final ResourceLocation SUBSCRIBE_PAYLOAD_ID = ResourceLocation.fromNamespaceAndPath(EIDTracker.MOD_ID, "subscribe");
+    public static final CustomPacketPayload.Type<SubscribePayload> ID = new CustomPacketPayload.Type<>(SUBSCRIBE_PAYLOAD_ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SubscribePayload> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, SubscribePayload::subscription, SubscribePayload::new);
 
-    @Override public @NonNull Type<SubscribePayload> type() {
-        return TYPE;
+    @Override public @NotNull Type<SubscribePayload> type() {
+        return ID;
     }
 }

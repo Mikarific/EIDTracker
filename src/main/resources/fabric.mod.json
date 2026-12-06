@@ -1,20 +1,22 @@
 {
   "schemaVersion": 1,
-  "id": "eidtracker",
+  "id": "${id}",
   "version": "${version}",
-  "name": "EIDTracker",
+  "name": "${name}",
   "description": "Utility mod for performing Entity ID Suppression.",
   "authors": ["Mikarific"],
-  "contact": {},
+  "contact": {
+    "sources": "https://github.com/Mikarific/EIDTracker"
+  },
   "license": "MIT",
-  "icon": "assets/eidtracker/icon.png",
+  "icon": "assets/${id}/icon.png",
   "environment": "*",
   "entrypoints": {
-    "client": [
-      "com.mikarific.eidtracker.client.EIDTrackerClient"
-    ],
     "main": [
       "com.mikarific.eidtracker.EIDTracker"
+    ],
+    "client": [
+      "com.mikarific.eidtracker.client.EIDTrackerClient"
     ]
   },
   "mixins": [
@@ -24,14 +26,12 @@
       "environment": "client"
     }
   ],
+  "accessWidener": "eidtracker.ct",
   "depends": {
-    "minecraft": "${minecraft_version}",
-    "fabricloader": ">=${loader_version}",
-    "java": ">=21",
-    "fabric-api": "*"
+    "fabricloader": ">=0.17",
+    "minecraft": "${minecraft}"
   },
   "suggests": {
-    "malilib": "*",
     "minihud": "*",
     "tweakeroo": "*"
   }

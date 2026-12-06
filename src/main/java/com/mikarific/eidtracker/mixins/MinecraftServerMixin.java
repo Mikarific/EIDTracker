@@ -1,8 +1,9 @@
 package com.mikarific.eidtracker.mixins;
 
 import com.mikarific.eidtracker.commands.EIDCommand;
-import com.mikarific.eidtracker.networking.packets.EIDPayload;
-import com.mikarific.eidtracker.tracker.TrackerManager;
+import com.mikarific.eidtracker.mixins.accessors.EntityAccessor;
+import com.mikarific.eidtracker.networking.packets.CounterPayload;
+import com.mikarific.eidtracker.utils.TrackerManager;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,7 +16,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.UUID;
-import java.util.function.BooleanSupplier;
 
 @Mixin(MinecraftServer.class)
 public abstract class MinecraftServerMixin {
@@ -26,15 +26,15 @@ public abstract class MinecraftServerMixin {
     @Unique private int currentEntityID = 0;
 
     @Inject(at = @At("RETURN"), method = "tickServer")
-    private void onEndTick(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
+    private void eidtracker$onEndTick(CallbackInfo ci) {
         if (this.isDedicatedServer()) {
             for (UUID uuid : EIDCommand.subscribers) {
                 ServerPlayer player = this.playerList.getPlayer(uuid);
                 if (player != null) {
-                    int newCurrentEntityID = EntityAccessor.getCurrentId().get();
+                    int newCurrentEntityID = EntityAccessor.eidtracker$getEntityCounter().get();
                     if (currentEntityID != newCurrentEntityID) {
                         currentEntityID = newCurrentEntityID;
-                        ServerPlayNetworking.send(player, new EIDPayload(newCurrentEntityID));
+                        ServerPlayNetworking.send(player, new CounterPayload(newCurrentEntityID));
                     }
                 }
             }

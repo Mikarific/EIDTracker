@@ -1,17 +1,17 @@
 {
   "required": true,
-  "minVersion": "0.8",
   "package": "com.mikarific.eidtracker.mixins",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "${java}",
   "mixins": [
-    "CommandSourceStackAccessor",
-    "EntityAccessor",
-    "MinecraftServerMixin"
+    "CommandsMixin",
+    "EntityMixin",
+    "MinecraftServerMixin",
+    "accessors.CommandSelectionAccessor",
+    "accessors.EntityAccessor",
+    "accessors.ServerLevelAccessor",
+    "accessors.TranslatableContentsAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
-  },
-  "overwrites": {
-    "requireAnnotations": true
   }
 }
