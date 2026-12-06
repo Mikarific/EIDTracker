@@ -1,181 +1,143 @@
 package com.mikarific.eidtracker.commands;
 
-import com.mikarific.eidtracker.mixins.CommandSourceStackAccessor;
-import com.mikarific.eidtracker.mixins.EntityAccessor;
-import com.mikarific.eidtracker.networking.NetworkingHandler;
-import com.mikarific.eidtracker.networking.packets.EIDPayload;
+import com.mikarific.eidtracker.mixins.accessors.CommandSelectionAccessor;
+import com.mikarific.eidtracker.mixins.accessors.EntityAccessor;
+import com.mikarific.eidtracker.networking.ServerNetworkingHandler;
+import com.mikarific.eidtracker.networking.packets.CounterPayload;
 import com.mikarific.eidtracker.networking.packets.SubscribePayload;
-import com.mikarific.eidtracker.tracker.TrackerManager;
+import com.mikarific.eidtracker.utils.TrackerManager;
+import com.mikarific.eidtracker.utils.Translation;
+//? if <=26.1.2
+import com.mikarific.eidtracker.utils.TweakerooHelper;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
+//? if <=26.1.2
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
-import net.minecraft.world.level.gamerules.GameRules;
+//? if >1.21.10
+//import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.entity.Entity;
 
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class EIDCommand {
     public static final Set<UUID> subscribers = ConcurrentHashMap.newKeySet();
+    //? if <=26.1.2
+    public static boolean singleplayerEntityIdFix = false;
 
-    private static void sendResponse(CommandSourceStack sourceStack, Component translatable, Component fallback) {
-        sendResponse(sourceStack, translatable, fallback, true);
-    }
-
-    private static void sendResponse(CommandSourceStack sourceStack, Component translatable, Component fallback, boolean broadcastToAdmins) {
-        CommandSource source = ((CommandSourceStackAccessor) sourceStack).getSource();
-
-        if (source.acceptsSuccess() && !sourceStack.isSilent()) {
-            boolean hasClientMod = sourceStack.isPlayer() && NetworkingHandler.hasClientMod(Objects.requireNonNull(sourceStack.getPlayer()).getUUID());
-            source.sendSystemMessage(hasClientMod ? translatable : fallback);
-        }
-        if (broadcastToAdmins && source.shouldInformAdmins() && !sourceStack.isSilent()) {
-            translatable = Component.translatable("chat.type.admin", sourceStack.getDisplayName(), translatable).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
-            fallback = Component.translatable("chat.type.admin", sourceStack.getDisplayName(), fallback).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
-            GameRules gameRules = sourceStack.getLevel().getGameRules();
-            if (gameRules.get(GameRules.SEND_COMMAND_FEEDBACK)) {
-                for (ServerPlayer serverPlayer : sourceStack.getServer().getPlayerList().getPlayers()) {
-                    if (serverPlayer.commandSource() != source && sourceStack.getServer().getPlayerList().isOp(serverPlayer.nameAndId())) {
-                        boolean hasClientMod = NetworkingHandler.hasClientMod(serverPlayer.getUUID());
-                        serverPlayer.sendSystemMessage(hasClientMod ? translatable : fallback);
-                    }
-                }
-            }
-
-            if (source != sourceStack.getServer() && gameRules.get(GameRules.LOG_ADMIN_COMMANDS)) {
-                sourceStack.getServer().sendSystemMessage(translatable);
-            }
-        }
-    }
-
-    private static void sendError(CommandSourceStack sourceStack, Component translatable, Component fallback) {
-        CommandSource source = ((CommandSourceStackAccessor) sourceStack).getSource();
-        if (source.acceptsFailure() && !sourceStack.isSilent()) {
-            boolean hasClientMod = sourceStack.isPlayer() && NetworkingHandler.hasClientMod(Objects.requireNonNull(sourceStack.getPlayer()).getUUID());
-            source.sendSystemMessage(hasClientMod ? Component.empty().append(translatable).withStyle(ChatFormatting.RED) : Component.empty().append(fallback).withStyle(ChatFormatting.RED));
-        }
-    }
-
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, Commands.CommandSelection environment) {
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandSelectionAccessor environment) {
         dispatcher.register(Commands.literal("eid")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(Commands.literal("get")
-                        .executes(context -> get(context.getSource()))
+            //? if <=1.21.10
+            .requires((source) -> source.hasPermission(2))
+            //? else
+            //.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            .then(Commands.literal("get").executes(c -> get(c.getSource())))
+            .then(Commands.literal("set")
+                .then(Commands.argument("value", IntegerArgumentType.integer(Integer.MIN_VALUE, Integer.MAX_VALUE))
+                    .executes(c -> set(c.getSource(), IntegerArgumentType.getInteger(c, "value")))
                 )
-                .then(Commands.literal("set")
-                        .then(Commands.argument("value", IntegerArgumentType.integer(-2147483648, 2147483647))
-                                .executes(context -> set(context.getSource(), IntegerArgumentType.getInteger(context, "value")))
-                        )
+            )
+            .then(Commands.literal("increment")
+                .executes(c -> increment(c.getSource(), 1))
+                .then(Commands.argument("value", IntegerArgumentType.integer(Integer.MIN_VALUE, Integer.MAX_VALUE))
+                    .executes(c -> increment(c.getSource(), IntegerArgumentType.getInteger(c, "value")))
                 )
-                .then(Commands.literal("increment")
-                        .executes(context -> increment(context.getSource(), 1))
-                        .then(Commands.argument("value", IntegerArgumentType.integer(-2147483648, 2147483647))
-                                .executes(context -> increment(context.getSource(), IntegerArgumentType.getInteger(context, "value")))
-                        )
+            )
+            .then(Commands.literal("decrement")
+                .executes(c -> decrement(c.getSource(), 1))
+                .then(Commands.argument("value", IntegerArgumentType.integer(Integer.MIN_VALUE, Integer.MAX_VALUE))
+                    .executes(c -> decrement(c.getSource(), IntegerArgumentType.getInteger(c, "value")))
                 )
-                .then(Commands.literal("decrement")
-                        .executes(context -> decrement(context.getSource(), 1))
-                        .then(Commands.argument("value", IntegerArgumentType.integer(-2147483648, 2147483647))
-                                .executes(context -> decrement(context.getSource(), IntegerArgumentType.getInteger(context, "value")))
-                        )
+            )
+            .then(Commands.literal("track")
+                .executes(c -> track(c.getSource()))
+                .then(Commands.literal("start")
+                    .executes(c -> beginTrack(c.getSource()))
                 )
-                .then(Commands.literal("track")
-                        .executes(context -> track(context.getSource()))
-                        .then(Commands.literal("start")
-                                .executes(context -> beginTrack(context.getSource()))
-                        )
-                        .then(Commands.literal("stop")
-                                .executes(context -> endTrack(context.getSource()))
-                        )
+                .then(Commands.literal("stop")
+                    .executes(c -> endTrack(c.getSource()))
                 )
+            )
+            .then(Commands.literal("entity")
+                .executes(c -> entity(c.getSource(), c.getSource().getEntityOrException()))
+                .then(Commands.argument("entity", EntityArgument.entities())
+                    .executes(c -> entity(c.getSource(), EntityArgument.getEntity(c, "entity")))
+                )
+            )
         );
-        if (environment.includeDedicated) {
+        if (environment.eidtracker$getIncludeDedicated()) {
             dispatcher.register(Commands.literal("eid")
-                    .requires(source -> NetworkingHandler.clients.contains(Objects.requireNonNull(source.getPlayer()).getUUID()) && source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-                    .then(Commands.literal("subscribe")
-                            .executes(context -> subscribe(context.getSource()))
+                //? if <=1.21.10
+                .requires((source) -> source.getPlayer() != null && ServerNetworkingHandler.hasClientMod(source.getPlayer().getUUID()) && source.hasPermission(2))
+                //? else
+                //.requires((source) -> source.getPlayer() != null && ServerNetworkingHandler.hasClientMod(source.getPlayer().getUUID()) && source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                .then(Commands.literal("subscribe")
+                    .executes(context -> subscribe(context.getSource()))
+                )
+            );
+        }
+        //? if <=26.1.2 {
+        if (environment.eidtracker$getIncludeIntegrated() && !TweakerooHelper.isTweakerooInstalled()) {
+            dispatcher.register(Commands.literal("eid")
+                    .then(Commands.literal("fix")
+                            .executes(c -> fix(c.getSource(), !singleplayerEntityIdFix))
+                            .then(Commands.argument("value", BoolArgumentType.bool())
+                                    .executes(c -> fix(c.getSource(), BoolArgumentType.getBool(c, "value")))
+                            )
                     )
             );
         }
+        //?}
     }
 
     private static int get(CommandSourceStack source) {
-        MutableComponent displayId = Component.literal(String.valueOf(EntityAccessor.getCurrentId().get())).withStyle(ChatFormatting.YELLOW);
-        MutableComponent translatable = Component.translatable("commands.eid.get", displayId);
-        MutableComponent fallback = Component.literal("Current Entity ID: ").append(displayId);
-        sendResponse(source, translatable, fallback, false);
+        int value = EntityAccessor.eidtracker$getEntityCounter().get();
+        Component displayId = Component.literal(String.valueOf(value)).withStyle(ChatFormatting.YELLOW);
+        source.sendSuccess(() -> Translation.tr(source.getPlayer(), "eidtracker.commands.eid.get", displayId), false);
 
         return Command.SINGLE_SUCCESS;
     }
 
     private static int set(CommandSourceStack source, int value) {
-        EntityAccessor.getCurrentId().set(value);
+        EntityAccessor.eidtracker$getEntityCounter().set(value);
 
         MutableComponent displayValue = Component.literal(String.valueOf(value)).withStyle(ChatFormatting.YELLOW);
-        MutableComponent translatable = Component.translatable("commands.eid.set", displayValue);
-        MutableComponent fallback = Component.literal("Set the Current Entity ID to ").append(displayValue).append(".");
-        sendResponse(source, translatable, fallback);
+        source.sendSuccess(() -> Translation.tr(source.getPlayer(), "eidtracker.commands.eid.set", displayValue), true);
 
         return Command.SINGLE_SUCCESS;
     }
 
     private static int increment(CommandSourceStack source, int value) {
-        EntityAccessor.getCurrentId().set(EntityAccessor.getCurrentId().get() + value);
+        AtomicInteger counter = EntityAccessor.eidtracker$getEntityCounter();
+        counter.set(counter.get() + value);
 
         MutableComponent displayValue = Component.literal(String.valueOf(value)).withStyle(ChatFormatting.YELLOW);
-        MutableComponent displayId = Component.literal(String.valueOf(EntityAccessor.getCurrentId().get())).withStyle(ChatFormatting.YELLOW);
-        MutableComponent translatable = Component.translatable("commands.eid.increment", displayValue, displayId);
-        MutableComponent fallback = Component.literal("Incremented the Current Entity ID by ").append(displayValue).append(". Current Entity ID: ").append(displayId).append(".");
-        sendResponse(source, translatable, fallback);
+        MutableComponent displayId = Component.literal(String.valueOf(counter.get())).withStyle(ChatFormatting.YELLOW);
+        source.sendSuccess(() -> Translation.tr(source.getPlayer(), "eidtracker.commands.eid.increment", displayValue, displayId), true);
 
         return Command.SINGLE_SUCCESS;
     }
 
     private static int decrement(CommandSourceStack source, int value) {
-        EntityAccessor.getCurrentId().set(EntityAccessor.getCurrentId().get() - value);
+        AtomicInteger counter = EntityAccessor.eidtracker$getEntityCounter();
+        counter.set(counter.get() - value);
 
         MutableComponent displayValue = Component.literal(String.valueOf(value)).withStyle(ChatFormatting.YELLOW);
-        MutableComponent displayId = Component.literal(String.valueOf(EntityAccessor.getCurrentId().get())).withStyle(ChatFormatting.YELLOW);
-        MutableComponent translatable = Component.translatable("commands.eid.decrement", displayValue, displayId);
-        MutableComponent fallback = Component.literal("Decremented the Current Entity ID by ").append(displayValue).append(". Current Entity ID: ").append(displayId).append(".");
-        sendResponse(source, translatable, fallback);
-
-        return Command.SINGLE_SUCCESS;
-    }
-
-    private static int subscribe(CommandSourceStack source) throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
-        UUID uuid = player.getUUID();
-
-        if(!NetworkingHandler.hasClientMod(uuid)) {
-            source.sendFailure(Component.literal("You don't have EIDTracker installed!"));
-            return 0;
-        }
-
-        if (subscribers.contains(uuid)) {
-            subscribers.remove(uuid);
-            ServerPlayNetworking.send(player, new SubscribePayload(false));
-        } else {
-            subscribers.add(uuid);
-            ServerPlayNetworking.send(player, new SubscribePayload(true));
-            ServerPlayNetworking.send(player, new EIDPayload(EntityAccessor.getCurrentId().get()));
-        }
-
-        boolean subscribed = subscribers.contains(uuid);
-        MutableComponent translatable = Component.translatable("commands.eid.subscribe" + (subscribed ? ".true" : ".false"), player.getDisplayName()).withStyle(ChatFormatting.GRAY).withStyle(ChatFormatting.ITALIC);
-        MutableComponent fallback = player.getDisplayName().plainCopy().append(Component.literal((subscribed ? " subscribed to " : " unsubscribed from ") + "the Current Entity ID.")).withStyle(ChatFormatting.GRAY).withStyle(ChatFormatting.ITALIC);
-        sendResponse(source, translatable, fallback);
+        MutableComponent displayId = Component.literal(String.valueOf(counter.get())).withStyle(ChatFormatting.YELLOW);
+        source.sendSuccess(() -> Translation.tr(source.getPlayer(), "eidtracker.commands.eid.decrement", displayValue, displayId), true);
 
         return Command.SINGLE_SUCCESS;
     }
@@ -184,17 +146,12 @@ public class EIDCommand {
         ServerPlayer player = source.getPlayerOrException();
 
         if (TrackerManager.isTracking(player)) {
-            MutableComponent translatable = Component.translatable("commands.eid.track.start.fail");
-            MutableComponent fallback = Component.literal("You're already tracking the Current Entity ID!");
-            sendError(source, translatable, fallback);
+            source.sendFailure(Translation.tr(player, "eidtracker.commands.eid.track.start.fail"));
             return 0;
         }
-
         TrackerManager.addTracker(player);
 
-        MutableComponent translatable = Component.translatable("commands.eid.track.start").withStyle(ChatFormatting.GRAY).withStyle(ChatFormatting.ITALIC);
-        MutableComponent fallback = Component.literal("Tracking the Current Entity ID...").withStyle(ChatFormatting.GRAY).withStyle(ChatFormatting.ITALIC);
-        sendResponse(source, translatable, fallback, false);
+        source.sendSuccess(() -> Translation.tr(player, "eidtracker.commands.eid.track.start", Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(true)), false);
 
         return Command.SINGLE_SUCCESS;
     }
@@ -204,17 +161,12 @@ public class EIDCommand {
         int tickCount = source.getServer().getTickCount();
 
         if (!TrackerManager.isTracking(player)) {
-            MutableComponent translatable = Component.translatable("commands.eid.track.fail");
-            MutableComponent fallback = Component.literal("You're not tracking the Current Entity ID!");
-            sendError(source, translatable, fallback);
+            source.sendFailure(Translation.tr(player, "eidtracker.commands.eid.track.stop.fail"));
             return 0;
         }
-
         TrackerManager.removeTracker(player, tickCount);
 
-        MutableComponent translatable = Component.translatable("commands.eid.track.stop").withStyle(ChatFormatting.GRAY).withStyle(ChatFormatting.ITALIC);
-        MutableComponent fallback = Component.literal("No longer tracking the Current Entity ID.").withStyle(ChatFormatting.GRAY).withStyle(ChatFormatting.ITALIC);
-        sendResponse(source, translatable, fallback, false);
+        source.sendSuccess(() -> Translation.tr(player, "eidtracker.commands.eid.track.stop", Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(true)), false);
 
         return Command.SINGLE_SUCCESS;
     }
@@ -224,9 +176,48 @@ public class EIDCommand {
         int tickCount = source.getServer().getTickCount();
 
         if (!TrackerManager.isTracking(player)) return beginTrack(source);
-
         TrackerManager.sendRate(player, tickCount);
 
         return Command.SINGLE_SUCCESS;
     }
+
+    private static int entity(CommandSourceStack source, Entity entity) {
+        Component displayName = entity.getDisplayName();
+        Component displayId = Component.literal(String.valueOf(entity.getId())).withStyle(ChatFormatting.YELLOW);
+        source.sendSuccess(() -> Translation.tr(source.getPlayer(), "eidtracker.commands.eid.entity", displayName, displayId), false);
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int subscribe(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        UUID uuid = player.getUUID();
+
+        if (!ServerNetworkingHandler.hasClientMod(uuid)) {
+            source.sendFailure(Translation.tr(player, "eidtracker.commands.eid.subscribe.uninstalled"));
+            return 0;
+        }
+
+        if (subscribers.contains(uuid)) {
+            subscribers.remove(uuid);
+            ServerPlayNetworking.send(player, new SubscribePayload(false));
+        } else {
+            subscribers.add(uuid);
+            ServerPlayNetworking.send(player, new SubscribePayload(true));
+            ServerPlayNetworking.send(player, new CounterPayload(EntityAccessor.eidtracker$getEntityCounter().get()));
+        }
+
+        boolean subscribed = subscribers.contains(uuid);
+        source.sendSuccess(() -> Translation.tr(player, "eidtracker.commands.eid.subscribe" + (subscribed ? ".true" : ".false"), Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(true), player.getDisplayName()), true);
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+    //? if <=26.1.2 {
+    private static int fix(CommandSourceStack source, boolean value) {
+        singleplayerEntityIdFix = value;
+        source.sendSuccess(() -> Translation.tr(source.getPlayer(), "eidtracker.commands.eid.fix" + (value ? ".true" : ".false")), true);
+        return Command.SINGLE_SUCCESS;
+    }
+    //?}
 }

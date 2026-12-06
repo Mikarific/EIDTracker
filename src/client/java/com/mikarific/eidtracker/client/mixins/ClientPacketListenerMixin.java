@@ -1,12 +1,10 @@
 package com.mikarific.eidtracker.client.mixins;
 
-import com.mikarific.eidtracker.client.EIDTrackerClient;
-import com.mikarific.eidtracker.client.EntityIDSource;
-import com.mikarific.eidtracker.client.carpet.CarpetHandler;
-import com.mikarific.eidtracker.client.commands.EIDCommand;
+import com.mikarific.eidtracker.client.utils.ClientCounterManager;
+//? if <=26.1.2
+import com.mikarific.eidtracker.commands.EIDCommand;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
@@ -22,51 +20,51 @@ import java.util.regex.Pattern;
 @Mixin(ClientPacketListener.class)
 public class ClientPacketListenerMixin {
     @Inject(method = "handleLogin", at = @At("RETURN"))
-    private void handleLogin(ClientboundLoginPacket packet, CallbackInfo ci) {
-        EIDTrackerClient.entityIDSource = EntityIDSource.GUESS;
-        EIDTrackerClient.setCurrentEntityID(packet.playerId());
-        CarpetHandler.entityIdLoggerExists = false;
+    private void eidtracker$estimateCounterFromLogin(ClientboundLoginPacket packet, CallbackInfo ci) {
+        ClientCounterManager.source = ClientCounterManager.CounterSource.ESTIMATE;
+        ClientCounterManager.currentEntityId = packet.playerId();
+        ClientCounterManager.entityIdLoggerExists = false;
+        //? if <=26.1.2
         EIDCommand.singleplayerEntityIdFix = false;
     }
 
     @Inject(method = "handleAddEntity", at = @At("RETURN"))
-    private void handleAddEntity(ClientboundAddEntityPacket packet, CallbackInfo ci) {
-        if (EIDTrackerClient.entityIDSource == EntityIDSource.GUESS || EIDTrackerClient.entityIDSource == EntityIDSource.CARPETTIS) {
-            int newCurrentEntityID = packet.getId();
-            if (EIDTrackerClient.currentEntityID == null || newCurrentEntityID == EIDTrackerClient.currentEntityID) return;
-            boolean flippedNegative = newCurrentEntityID < 0 && EIDTrackerClient.currentEntityID >= 0;
-            if (newCurrentEntityID - EIDTrackerClient.currentEntityID > 0 || flippedNegative) EIDTrackerClient.setCurrentEntityID(newCurrentEntityID);
-        }
+    private void eidtracker$estimateCounterFromAddEntity(ClientboundAddEntityPacket packet, CallbackInfo ci) {
+        if (ClientCounterManager.source != ClientCounterManager.CounterSource.ESTIMATE && ClientCounterManager.source != ClientCounterManager.CounterSource.CARPETTIS) return;
+        if (ClientCounterManager.currentEntityId == null) return;
+
+        int current = ClientCounterManager.currentEntityId;
+        int next = packet.getId();
+
+        if (Integer.compareUnsigned(next, current) > 0 || (current < 0 && current >= -1000000 && next >= 0)) ClientCounterManager.currentEntityId = next;
     }
 
     @Inject(method = "handleCommandSuggestions", at = @At("RETURN"))
-    private void handleCommandSuggestions(ClientboundCommandSuggestionsPacket packet, CallbackInfo ci) {
+    private void eidtracker$doesEntityIdLoggerExist(ClientboundCommandSuggestionsPacket packet, CallbackInfo ci) {
         if (packet.id() != Integer.MIN_VALUE) return;
         if (packet.suggestions().stream().noneMatch(suggestion -> suggestion.text().equals("entityIdCounter"))) return;
-        CarpetHandler.entityIdLoggerExists = true;
+        ClientCounterManager.entityIdLoggerExists = true;
     }
 
     @Inject(method = "handleTabListCustomisation", at = @At("RETURN"))
-    private void handleTabListCustomisation(ClientboundTabListPacket packet, CallbackInfo ci) {
-        if (EIDTrackerClient.entityIDSource == EntityIDSource.EIDTRACKER) return;
-        Component footer = packet.footer();
-        boolean foundEntityIdLogger = false;
-        if (CarpetHandler.entityIdLoggerExists && !packet.footer().getString().isEmpty()) {
-            String text = ChatFormatting.stripFormatting(footer.getString());
+    private void eidtracker$getCounterFromCarpetTIS(ClientboundTabListPacket packet, CallbackInfo ci) {
+        if (ClientCounterManager.source == ClientCounterManager.CounterSource.EIDTRACKER) return;
+        if (!ClientCounterManager.entityIdLoggerExists) return;
+        boolean currentlyLogging = false;
+        if (!packet.footer().getString().isEmpty()) {
+            String text = ChatFormatting.stripFormatting(packet.footer().getString());
             String[] lines = text.split("\n");
             for (String line : lines) {
-                Matcher matcher = Pattern.compile("EID (?<eid>-?[0-9]+) (?<percent>[0-9]+[.,][0-9]{2})%").matcher(line);
-                if (matcher.matches()) {
-                    foundEntityIdLogger = true;
-                    if (EIDTrackerClient.entityIDSource != EntityIDSource.CARPETTIS) {
-                        EIDTrackerClient.entityIDSource = EntityIDSource.CARPETTIS;
-                    }
-                    try { EIDTrackerClient.setCurrentEntityID(Integer.parseInt(matcher.group("eid"))); } catch (NumberFormatException ignore) {}
+                Matcher matcher = Pattern.compile("^EID (?<eid>-?[0-9]+) [0-9]+[.,][0-9]{2}%").matcher(line);
+                if (matcher.find()) {
+                    currentlyLogging = true;
+                    if (ClientCounterManager.source != ClientCounterManager.CounterSource.CARPETTIS) ClientCounterManager.source = ClientCounterManager.CounterSource.CARPETTIS;
+                    ClientCounterManager.currentEntityId = Integer.parseInt(matcher.group("eid"));
                 }
             }
         }
-        if (!foundEntityIdLogger && EIDTrackerClient.entityIDSource == EntityIDSource.CARPETTIS) {
-            EIDTrackerClient.entityIDSource = EntityIDSource.GUESS;
+        if (!currentlyLogging && ClientCounterManager.source == ClientCounterManager.CounterSource.CARPETTIS) {
+            ClientCounterManager.source = ClientCounterManager.CounterSource.ESTIMATE;
         }
     }
 }

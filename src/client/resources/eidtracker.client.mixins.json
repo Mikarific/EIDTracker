@@ -1,13 +1,13 @@
 {
   "required": true,
-  "minVersion": "0.8",
   "package": "com.mikarific.eidtracker.client.mixins",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "${java}",
   "client": [
     "ClientPacketListenerMixin",
     "DebugEntryLookingAtEntityMixin",
-    "EntityMixin",
-    "MinecraftServerMixin",
+    "DebugScreenEntriesMixin",
+    "DebugScreenOverlayMixin",
+    "IntegratedServerMixin",
     "minihud.InfoLineLookingAtEntityMixin",
     "minihud.InfoToggleMixin",
     "minihud.RenderHandlerMixin",
@@ -15,8 +15,5 @@
   ],
   "injectors": {
     "defaultRequire": 1
-  },
-  "overwrites": {
-    "requireAnnotations": true
   }
 }
