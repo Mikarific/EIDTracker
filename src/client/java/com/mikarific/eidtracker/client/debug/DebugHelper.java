@@ -21,7 +21,7 @@ public class DebugHelper {
             percentage = percentColor + percentage + ChatFormatting.RESET;
 
             double hours = speedPerSec > 0 ? (1L << 32) / (speedPerSec * 3600) : Double.POSITIVE_INFINITY;
-            ChatFormatting incrementColor = hours < 12 ? ChatFormatting.GOLD : hours < 24 ? ChatFormatting.GREEN : hours < 24 * 30 ? ChatFormatting.YELLOW : ChatFormatting.WHITE;
+            ChatFormatting incrementColor = hours < 12 ? ChatFormatting.GOLD : hours < 24 ? ChatFormatting.YELLOW : speedPerSec >= 1e-6 ? ChatFormatting.GRAY : ChatFormatting.DARK_GRAY;
             incrementSpeed = incrementColor + incrementSpeed + ChatFormatting.RESET;
         }
 

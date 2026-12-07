@@ -28,7 +28,12 @@ public class ClientCounterManager {
 
         if (previousEntityId != null && previousUpdateTime != 0) {
             long elapsed = now - previousUpdateTime;
-            if (elapsed > 0) incrementSpeed = (currentEntityId - (long) previousEntityId) * 1000.0 / elapsed;
+            if (elapsed > 0) {
+                double speed = (currentEntityId - (long) previousEntityId) * 1000.0 / elapsed;
+                incrementSpeed += (speed - incrementSpeed) * 0.25;
+            }
+        } else {
+            incrementSpeed = 0;
         }
 
         previousEntityId = currentEntityId;
